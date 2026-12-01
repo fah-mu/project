@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UnsiGigs - Platform Jasa Mahasiswa UNSIKA</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+<div class="app-shell">
+
+    <!-- 1. SPLASH SCREEN -->
+    <section id="screen-splash" class="screen active">
+        <div class="splash-box">
+            <div class="logo-ug">UG</div>
+            <div class="loader-ring"></div>
+        </div>
+    </section>
+
+    <!-- 2. ONBOARDING WELCOME -->
+    <section id="screen-welcome" class="screen hidden">
+        <div class="welcome-bg">
+            <div class="welcome-card">
+                <h2>Welcome To 👋</h2>
+                <h1>UnsiGigs</h1>
+                <p>Temukan jasa yang kamu butuhkan atau mulai menghasilkan dari skill yang kamu punya di lingkungan UNSIKA.</p>
+                <button class="btn-primary full-btn" onclick="goScreen('screen-login')">Mulai Sekarang »</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. LOGIN SCREEN -->
+    <section id="screen-login" class="screen hidden">
+        <div class="login-header">
+            <div class="logo-ug-sm">UG</div>
+            <span>UnsiGigs</span>
+        </div>
+
+        <div class="login-body">
+            <div class="login-illustration">🛵</div>
+            <h1>Let’s Join us</h1>
+            <p>Platform kolaborasi dan freelance khusus mahasiswa Unsika. Praktis, terpercaya, dan dirancang untuk mendukung produktivitasmu setiap hari.</p>
+
+            <div id="g_id_onload"
+                 data-client_id="385983367063-isra028ve9u0a36mnknns04i3jhtl1vb.apps.googleusercontent.com"
+                 data-context="signin"
+                 data-ux_mode="popup"
+                 data-callback="handleGoogleCredentialResponse"
+                 data-auto_prompt="false">
+            </div>
+
+            <div class="google-btn-wrap">
+                <div class="g_id_signin"
+                     data-type="standard"
+                     data-shape="pill"
+                     data-theme="outline"
+                     data-text="signin_with"
+                     data-size="large"
+                     data-logo_alignment="left"
+                     data-width="350">
+                </div>
+            </div>
+
+            <div class="login-divider">
+                <span>atau masuk manual</span>
+            </div>
+
+            <form id="form-login" class="login-form">
+                <input type="text" id="login-nama" placeholder="Nama Lengkap (Contoh: An'amatus)" required>
+                <input type="email" id="login-email" placeholder="npm@student.unsika.ac.id" required>
+                <input type="password" id="login-pass" placeholder="Kata Sandi" required>
+                <small id="login-error" class="error-text hidden">Wajib menggunakan email @student.unsika.ac.id!</small>
+                <button type="submit" class="btn-primary full-btn">Masuk ke UnsiGigs »</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- 4. MAIN APP SHELL -->
+    <section id="screen-main" class="screen hidden">
+        <header class="top-bar" id="main-top-bar">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="search-input" placeholder="Mau Cari Drive, Makanan, atau Jasa?">
+            </div>
+            <div class="clock-pill" id="live-clock">00:00:00</div>
+            <button class="profile-btn" id="btn-user-profile" onclick="openProfilePage()" title="Detail Profil">👤</button>
+        </header>
+
+        <!-- TAB 1: HOME DASHBOARD -->
+        <main id="tab-home" class="tab-view active">
+            <div class="service-box">
+                <div class="service-top">
+                    <div class="service-wide" onclick="openOrderModal('UG-Ride', 'request')">
+                        <span class="icon-lg">🛵</span>
+                        <strong>UG-Ride</strong>
+                    </div>
+                    <div class="service-wide" onclick="openOrderModal('UG-Food', 'request')">
+                        <span class="icon-lg">🍔</span>
+                        <strong>UG-Food</strong>
+                    </div>
+                </div>
+                <div class="service-bottom">
+                    <div class="service-tall" onclick="openOrderModal('UG-Help', 'request')">
+                        <span class="icon-md">🤝</span>
+                        <strong>UG-Help</strong>
+                    </div>
+                    <div class="service-tall" onclick="openOrderModal('UG-Tutor', 'request')">
+                        <span class="icon-md">📖</span>
+                        <strong>UG-Tutor</strong>
+                    </div>
+                    <div class="service-tall" onclick="openOrderModal('UG-Design', 'request')">
+                        <span class="icon-md">🎨</span>
+                        <strong>UG-Design</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu Status Pesanan Aktif -->
+            <div class="active-order hidden" id="active-order">
+                <div class="driver-box">
+                    <div class="driver-art" id="active-art">⏳</div>
+                    <span class="pill-tag" id="active-tag">UG-Ride</span>
+                    <strong class="plate-text" id="active-plate">MENUNGGU</strong>
+                    <small class="vehicle-text" id="active-desc">-</small>
+                    <div class="driver-name">
+                        <span class="mini-user">👤</span>
+                        <span id="active-driver">Mencari Mitra...</span>
+                    </div>
+                    <button class="chat-bubble hidden" id="active-chat-btn" title="Chat Privat">💬</button>
+                </div>
+                <div class="order-progress">
+                    <div class="progress-title">
+                        <span>🎯</span>
+                        <strong id="active-status">Menunggu Driver Menerima</strong>
+                    </div>
+                    <div class="eta-box">
+                        <small id="active-eta-label">status waktu:</small>
+                        <strong id="active-eta">Belum berjalan</strong>
+                    </div>
+                    <button class="btn-track" id="active-track-btn" onclick="openTrackDetail()">Lacak</button>
+                </div>
+            </div>
+
+            <!-- Header UPDATE!! -->
+            <div class="update-head">
+                <span class="badge-flush">UPDATE!!</span>
+                <a href="#" onclick="switchTab('forum'); return false;">lihat semua <span>→</span></a>
+            </div>
+
+            <!-- Empty State Home -->
+            <div id="home-empty" class="empty-state-box">
+                <div class="empty-icon">📭</div>
+                <h4>Belum Ada Jasa / Order Aktif</h4>
+                <p>Klik salah satu layanan di atas atau tombol <strong>+</strong> di bawah untuk membuat order pertama.</p>
+            </div>
+
+            <!-- Staggered Feed Rows -->
+            <div class="stagger-wrap hidden" id="stagger-wrap">
+                <div class="stagger-row row-left" id="feed-row-top"></div>
+                <div class="stagger-row row-right" id="feed-row-bottom"></div>
+            </div>
+
+            <!-- Banner CTA Bawah -->
+            <div class="cta-banner" onclick="openOrderModal('UG-Ride', 'offer')">
+                <div class="cta-text">
+                    <h3>Yuk tawarkan jasamu!</h3>
+                    <p>Punya motor nganggur, jago desain, atau pintar ngajar? Buka jasamu di sini dan atur jadwal kerjamu sendiri.</p>
+                </div>
+                <button class="cta-arrow" type="button">→</button>
+            </div>
+        </main>
+
+        <!-- TAB 2: ORDERS -->
+        <main id="tab-orders" class="tab-view hidden">
+            <div class="orders-subtabs">
+                <button id="order-tab-riwayat" class="subtab-link" onclick="switchOrderSubtab('riwayat')">Riwayat</button>
+                <button id="order-tab-proses" class="subtab-link active" onclick="switchOrderSubtab('proses')">Dalam Proses</button>
+            </div>
+
+            <div id="order-view-proses" class="section-pad">
+                <div id="orders-proses-list"></div>
+            </div>
+
+            <div id="order-view-riwayat" class="section-pad hidden">
+                <div id="orders-riwayat-list"></div>
+            </div>
+        </main>
+
+        <!-- LAYAR DETAIL "LACAK" -->
+        <main id="tab-track-detail" class="tab-view hidden">
+            <div class="track-map-hero">
+                <div class="route-overlay-card">
+                    <div class="route-point">
+                        <span class="dot-origin">🎯</span>
+                        <div>
+                            <strong id="track-label-awal">Kampus UNSIKA 1</strong>
+                            <small>Lokasi Jemput</small>
+                        </div>
+                    </div>
+                    <div class="route-divider"></div>
+                    <div class="route-point">
+                        <span class="dot-dest">📍</span>
+                        <div>
+                            <strong id="track-label-tujuan">Kampus UNSIKA 2</strong>
+                            <small>Lokasi Tujuan</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="track-detail-map" class="map-full-top"></div>
+            </div>
+
+            <div class="track-bottom-sheet">
+                <div class="track-driver-card">
+                    <div class="track-card-top">
+                        <div class="track-service-left">
+                            <span class="track-service-icon" id="track-icon">🛵</span>
+                            <div>
+                                <strong id="track-kategori">UG-Ride</strong>
+                                <small id="track-eta-text">Estimasi 4 menit</small>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-track-chat" id="track-chat-btn">Chat 💬</button>
+                    </div>
+
+                    <div class="track-card-divider"></div>
+
+                    <div class="track-card-bottom">
+                        <div>
+                            <strong class="track-driver-name" id="track-driver-name">-</strong>
+                            <small class="track-plate" id="track-plate">T-1234-XXX</small>
+                            <small class="track-vehicle" id="track-judul">-</small>
+                        </div>
+                        <div class="track-avatar-box">
+                            <div class="track-avatar">👤</div>
+                            <div class="track-stars">★★★★★</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="track-actions-row">
+                    <button type="button" class="btn-cancel-ride" id="track-cancel-btn">Batalkan Ride</button>
+                    <button type="button" class="btn-finish-ride hidden" id="track-finish-btn">Selesaikan Order</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- TAB 3: FORUM INTERFACE -->
+        <main id="tab-forum" class="tab-view hidden">
+            <div class="section-pad">
+                <div class="pill-switcher">
+                    <button id="forum-mode-pundi" class="pill-btn active" onclick="switchForumMode('request')">Cari Pundi Rupiah</button>
+                    <button id="forum-mode-panggil" class="pill-btn" onclick="switchForumMode('offer')">Panggil Jasa</button>
+                </div>
+
+                <div class="cat-filter-bar" id="forum-cat-bar">
+                    <button class="cat-tab active" onclick="filterForumCat('Semua', this)">Semua</button>
+                    <button class="cat-tab" onclick="filterForumCat('UG-Ride', this)">UG-Ride</button>
+                    <button class="cat-tab" onclick="filterForumCat('UG-Food', this)">UG-Food</button>
+                    <button class="cat-tab" onclick="filterForumCat('UG-Design', this)">UG-Design</button>
+                    <button class="cat-tab" onclick="filterForumCat('UG-Tutor', this)">UG-Tutor</button>
+                    <button class="cat-tab" onclick="filterForumCat('UG-Help', this)">UG-Help</button>
+                </div>
+
+                <div id="forum-feed-list" class="forum-feed-list"></div>
+            </div>
+        </main>
+
+        <!-- LAYAR DETAIL PENAWARAN JASA -->
+        <main id="tab-service-detail" class="tab-view hidden">
+            <div class="section-pad">
+                <div class="detail-top-nav">
+                    <button class="btn-back-circle" onclick="switchTab('forum')">←</button>
+                    <span class="detail-cat-pill" id="sd-kategori">UG-Ride</span>
+                </div>
+
+                <h2 class="sd-main-title" id="sd-judul">Judul Jasa</h2>
+
+                <div class="sd-card">
+                    <div class="sd-provider-row">
+                        <div class="sd-provider-left">
+                            <div class="sd-avatar">
+                                👤
+                                <span class="online-dot"></span>
+                            </div>
+                            <div>
+                                <strong id="sd-provider-name">Asep Soleh</strong>
+                                <div class="sd-stars">★★★★☆</div>
+                            </div>
+                        </div>
+                        <span class="sd-online-text">Online</span>
+                    </div>
+
+                    <div class="sd-spec-box">
+                        <div class="sd-spec-row">
+                            <span>💲 Harga Jasa</span>
+                            <strong id="sd-harga">Rp 50.000</strong>
+                        </div>
+                        <div class="sd-spec-row">
+                            <span>🕒 Estimasi Menuju Lokasimu</span>
+                            <strong id="sd-eta">5 menit</strong>
+                        </div>
+                        <div class="sd-spec-row">
+                            <span>📍 Lokasi</span>
+                            <strong id="sd-lokasi">Kampus 1 UNSIKA</strong>
+                        </div>
+                    </div>
+
+                    <p class="sd-desc-text" id="sd-deskripsi">-</p>
+
+                    <div class="sd-chat-row">
+                        <button type="button" class="btn-outline-pill" id="sd-chat-btn">Chat 💬</button>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-primary full-btn btn-lg-action" id="sd-order-btn">Pesan Sekarang</button>
+            </div>
+        </main>
+
+        <!-- LAYAR DETAIL REQUEST / BID SEKARANG -->
+        <main id="tab-request-detail" class="tab-view hidden">
+            <div class="req-detail-wrap">
+                <div class="req-header-bar">
+                    <button class="btn-back-circle" onclick="switchTab('forum')">←</button>
+                    <span class="req-header-title">Detail Pekerjaan</span>
+                </div>
+
+                <div class="req-badge-row">
+                    <span class="open-green-pill">● OPEN</span>
+                    <span class="req-cat-label" id="rd-kategori">UG-Design</span>
+                </div>
+
+                <h2 class="rd-title" id="rd-judul">Kerjaan online simpel dan tidak ribet</h2>
+                <div class="rd-budget-row">
+                    <strong id="rd-harga">Rp 15.000</strong>
+                    <small>budget</small>
+                </div>
+
+                <div class="rd-meta-grid">
+                    <div class="rd-meta-card">
+                        <small>📅 Jadwal</small>
+                        <strong id="rd-jadwal">Hari ini</strong>
+                        <span>Sesuai kesepakatan</span>
+                    </div>
+                    <div class="rd-meta-card">
+                        <small>📍 Lokasi</small>
+                        <strong id="rd-lokasi">Remote</strong>
+                        <span id="rd-lokasi-sub">Area UNSIKA</span>
+                    </div>
+                </div>
+
+                <div class="rd-user-row">
+                    <div class="rd-user-avatar">👤</div>
+                    <div>
+                        <strong id="rd-pemesan">Nama Pemesan</strong>
+                        <small>Mahasiswa UNSIKA</small>
+                    </div>
+                </div>
+
+                <div class="rd-desc-section">
+                    <div class="rd-desc-head">
+                        <strong>Deskripsi</strong>
+                        <button type="button" class="btn-copy-sm" onclick="copyRequestDesc()">📋 Salin</button>
+                    </div>
+                    <p id="rd-deskripsi">Mengikuti aturan yang ada biar tidak salah yaa</p>
+                </div>
+
+                <div class="rd-net-box">
+                    <small>💵 Estimasi terima bersih</small>
+                    <strong id="rd-net-income">Rp 12.750</strong>
+                </div>
+
+                <button type="button" class="btn-primary full-btn btn-lg-action" id="rd-bid-btn">⚡ Bid Sekarang!</button>
+            </div>
+        </main>
+
+        <!-- TAB 4: DIRECT MESSAGE PRIVAT -->
+        <main id="tab-chats" class="tab-view hidden">
+            <div class="section-pad">
+                <h3 style="font-size:15px; margin-bottom:12px;">Direct Message Privat</h3>
+                <div id="dm-list"></div>
+            </div>
+        </main>
+
+        <!-- TAB 5: RUANG OBROLAN PRIVAT -->
+        <main id="tab-chat-room" class="tab-view hidden">
+            <div class="chat-header">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button class="btn-back-chat" onclick="switchTab('chats')" title="Kembali ke Daftar Chat">←</button>
+                    <div>
+                        <strong id="chat-partner">Nama Mitra</strong>
+                        <small id="chat-topic">Kategori • Judul</small>
+                    </div>
+                </div>
+                <button class="btn-mini" onclick="openTrackDetail()">Lihat Peta</button>
+            </div>
+
+            <div id="chat-messages" class="chat-messages"></div>
+
+            <form id="form-chat" class="chat-input">
+                <input type="text" id="chat-text" placeholder="Tulis pesan privat..." required>
+                <button type="submit" class="btn-send">Kirim</button>
+            </form>
+        </main>
+
+        <!-- ================= HALAMAN 1: DETAIL PROFIL ================= -->
+        <main id="tab-profile" class="tab-view hidden">
+            <div class="profile-container">
+                <button type="button" class="btn-back-circle" style="position:absolute; left:16px; top:16px;" onclick="switchTab('home')" title="Kembali ke Home">←</button>
+
+                <div class="profile-avatar-lg" id="prof-display-avatar">
+                    <span class="avatar-silhouette">👤</span>
+                </div>
+                <h2 class="prof-name" id="prof-display-name">An'amatus</h2>
+                <small class="prof-username" id="prof-display-username">@anamatuszahra</small>
+
+                <div class="prof-menu-list">
+                    <button type="button" class="prof-menu-item" onclick="openProfileSubpage('edit')">
+                        <div class="prof-menu-left">
+                            <span class="prof-menu-icon">✏️</span>
+                            <span>Edit Profil</span>
+                        </div>
+                        <span class="prof-arrow">›</span>
+                    </button>
+
+                    <button type="button" class="prof-menu-item" onclick="openProfileSubpage('about')">
+                        <div class="prof-menu-left">
+                            <span class="prof-menu-icon">ⓘ</span>
+                            <span>Tentang Aplikasi</span>
+                        </div>
+                        <span class="prof-arrow">›</span>
+                    </button>
+
+                    <button type="button" class="prof-menu-item" onclick="openProfileSubpage('help')">
+                        <div class="prof-menu-left">
+                            <span class="prof-menu-icon">🤍</span>
+                            <span>Bantuan</span>
+                        </div>
+                        <span class="prof-arrow">›</span>
+                    </button>
+                </div>
+
+                <button type="button" class="btn-primary full-btn btn-lg-action" onclick="logoutNow()">Keluar</button>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN 2: EDIT PROFIL ================= -->
+        <main id="tab-profile-edit" class="tab-view hidden">
+            <div class="profile-container">
+                <button type="button" class="btn-back-circle" style="position:absolute; left:16px; top:16px;" onclick="openProfilePage()" title="Kembali ke Detail Profil">←</button>
+
+                <div class="prof-edit-top">
+                    <div class="profile-avatar-lg" id="edit-avatar-preview">
+                        <span class="avatar-silhouette">👤</span>
+                    </div>
+                    <label for="edit-foto-input" class="cam-badge-btn" title="Pilih Foto">📷</label>
+                    <input type="file" id="edit-foto-input" accept="image/*" class="hidden" onchange="previewProfilePhoto(event)">
+                </div>
+                <label for="edit-foto-input" class="change-photo-link">Ganti foto profil</label>
+
+                <form id="form-edit-profile" class="prof-edit-form">
+                    <label>Nama Lengkap</label>
+                    <div class="prof-input-box">
+                        <span>✏️</span>
+                        <input type="text" id="edit-nama" placeholder="Nama Lengkap" required>
+                    </div>
+
+                    <label>Username</label>
+                    <div class="prof-input-box">
+                        <span>✏️</span>
+                        <input type="text" id="edit-username" placeholder="@username">
+                    </div>
+
+                    <label>Bio</label>
+                    <div class="prof-input-box">
+                        <span>✏️</span>
+                        <input type="text" id="edit-bio" placeholder="Ceritakan sedikit tentang kamu...">
+                    </div>
+
+                    <label>Email</label>
+                    <div class="prof-input-box">
+                        <span>✏️</span>
+                        <input type="email" id="edit-email" readonly>
+                    </div>
+
+                    <label>Nomor HP</label>
+                    <div class="prof-input-box">
+                        <span>✏️</span>
+                        <input type="text" id="edit-nohp" placeholder="+6285123456789">
+                    </div>
+
+                    <button type="submit" class="btn-primary full-btn btn-lg-action" style="margin-top: 8px;">Simpan</button>
+                </form>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN 3: TENTANG APLIKASI ================= -->
+        <main id="tab-profile-about" class="tab-view hidden">
+            <div class="section-pad">
+                <button type="button" class="btn-back-circle" style="margin-bottom: 18px;" onclick="openProfilePage()">←</button>
+                <h3 class="about-title">Apa itu UnsiGigs?</h3>
+                <div class="about-card">
+                    <p><strong>UnsiGigs</strong> adalah platform kolaborasi, ojek kampus, titip makanan, dan freelance khusus mahasiswa Universitas Singaperbangsa Karawang (UNSIKA).</p>
+                    <p style="margin-top: 10px;">Dirancang untuk memudahkan mahasiswa mencari bantuan harian maupun mendapatkan penghasilan tambahan secara aman, cepat, dan terverifikasi menggunakan akun email resmi mahasiswa UNSIKA.</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN 4: BANTUAN ================= -->
+        <main id="tab-profile-help" class="tab-view hidden">
+            <div class="section-pad">
+                <button type="button" class="btn-back-circle" style="margin-bottom: 18px;" onclick="openProfilePage()">←</button>
+                <h3 class="about-title">Jelaskan kronologi nya dibawah ya</h3>
+
+                <form id="form-help" class="help-form">
+                    <input type="text" id="help-judul" class="help-input" placeholder="Tulis judul masalahmu disini..." required>
+                    <textarea id="help-keluhan" class="help-textarea" rows="6" placeholder="Tulis keluhanmu disini..." required></textarea>
+
+                    <label for="help-lampiran" class="help-upload-box" id="help-upload-label">
+                        Upload lampiran bukti
+                    </label>
+                    <input type="file" id="help-lampiran" accept="image/*,.pdf" class="hidden" onchange="onHelpFileSelected(event)">
+
+                    <button type="submit" class="btn-primary full-btn btn-lg-action">Kirim</button>
+                </form>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN HUB POSTING (+ NAVIGASI) ================= -->
+        <main id="tab-posting-hub" class="tab-view hidden">
+            <div class="section-pad">
+                <div class="posting-top-actions">
+                    <button type="button" class="btn-post-solid" onclick="openOrderModal('UG-Ride', 'request')">+ Posting gig</button>
+                    <button type="button" class="btn-post-outline" onclick="openOrderModal('UG-Ride', 'offer')">+ Tawarkan Jasa</button>
+                </div>
+
+                <div class="posting-menu-card">
+                    <div class="posting-menu-row" onclick="openMyPostsPage('gigs')">
+                        <div>
+                            <strong>Gig saya</strong>
+                            <small>gig yang sudah kamu tawarkan</small>
+                        </div>
+                        <span class="posting-chevron">›</span>
+                    </div>
+                    <div class="posting-menu-divider"></div>
+                    <div class="posting-menu-row" onclick="openMyPostsPage('orders')">
+                        <div>
+                            <strong>Order jasa</strong>
+                            <small>order jasa yang sudah kamu buat</small>
+                        </div>
+                        <span class="posting-chevron">›</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN GIG SAYA ================= -->
+        <main id="tab-my-gigs" class="tab-view hidden">
+            <div class="section-pad">
+                <div class="detail-top-nav" style="margin-bottom: 14px;">
+                    <button type="button" class="btn-back-circle" onclick="openPostingHub()">←</button>
+                    <span class="req-header-title">Gig saya</span>
+                </div>
+                <div id="my-gigs-content"></div>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN ORDER JASA SAYA ================= -->
+        <main id="tab-my-requests" class="tab-view hidden">
+            <div class="section-pad">
+                <div class="detail-top-nav" style="margin-bottom: 14px;">
+                    <button type="button" class="btn-back-circle" onclick="openPostingHub()">←</button>
+                    <span class="req-header-title">Order jasa</span>
+                </div>
+                <div id="my-requests-content"></div>
+            </div>
+        </main>
+
+        <!-- ================= HALAMAN FORM POSTING GIG / TAWARKAN JASA ================= -->
+        <main id="tab-post-gig" class="tab-view hidden">
+            <div class="post-page-wrap">
+                <div class="detail-top-nav" style="margin-bottom: 12px;">
+                    <button type="button" class="btn-back-circle" onclick="openPostingHub()">←</button>
+                    <span class="req-header-title" id="post-form-header-title">Posting gig</span>
+                </div>
+
+                <form id="form-order" class="post-gig-form">
+                    <input type="hidden" id="order-tipe-post" value="request">
+                    <input type="hidden" id="order-kategori" value="UG-Ride">
+                    <input type="hidden" id="order-loc-mode" value="lokasi">
+
+                    <label id="lbl-post-judul" for="order-judul">Judul gig</label>
+                    <input type="text" id="order-judul" class="post-input-cream" placeholder="misal: need help beliin pestisida" required>
+
+                    <label id="lbl-post-deskripsi" for="order-deskripsi">Deskripsi Tugas</label>
+                    <input type="text" id="order-deskripsi" class="post-input-cream" placeholder="jelasin tugasnya disini..." required>
+
+                    <label>Kategori</label>
+                    <div class="cat-pills-grid">
+                        <div class="cat-pills-row">
+                            <button type="button" class="cat-pill-btn active" data-cat="UG-Ride" onclick="selectPostCategory('UG-Ride')">UG-Ride</button>
+                            <button type="button" class="cat-pill-btn" data-cat="UG-Food" onclick="selectPostCategory('UG-Food')">UG-Food</button>
+                            <button type="button" class="cat-pill-btn" data-cat="UG-Design" onclick="selectPostCategory('UG-Design')">UG-Design</button>
+                        </div>
+                        <div class="cat-pills-row">
+                            <button type="button" class="cat-pill-btn" data-cat="UG-Help" onclick="selectPostCategory('UG-Help')">UG-Help</button>
+                            <button type="button" class="cat-pill-btn" data-cat="UG-Tutor" onclick="selectPostCategory('UG-Tutor')">UG-Tutor</button>
+                        </div>
+                    </div>
+
+                    <!-- Kotak Khusus Kendaraan (Muncul otomatis saat Tawarkan Jasa + UG-Ride) -->
+                    <div id="ride-vehicle-section" class="hidden">
+                        <label class="vehicle-section-title">Isi jika kategorinya UG-Ride</label>
+                        <div class="vehicle-box">
+                            <label for="order-plat">Plat Nomor</label>
+                            <input type="text" id="order-plat" class="post-input-cream" placeholder="XX - XXXX - XXX">
+
+                            <label for="order-motor" style="margin-top: 10px;">Jenis Motor</label>
+                            <input type="text" id="order-motor" class="post-input-cream" placeholder="contoh: Beat Karbu warna Pink">
+                        </div>
+                    </div>
+
+                    <label>Di mana?</label>
+                    <div class="loc-mode-row">
+                        <button type="button" id="btn-loc-dilokasi" class="loc-choice-btn active" onclick="selectLocationMode('lokasi')">Di lokasi</button>
+                        <button type="button" id="btn-loc-remote" class="loc-choice-btn" onclick="selectLocationMode('remote')">Remote</button>
+                    </div>
+
+                    <!-- Peta & Titik Jemput/Tujuan saat memilih "Di lokasi" -->
+                    <div id="route-fields" class="route-picker-box">
+                        <div class="map-mode-bar">
+                            <small>Klik peta untuk geser titik:</small>
+                            <div>
+                                <button type="button" id="pin-mode-awal" class="pin-btn active" onclick="setPinTarget('awal')">🎯 Jemput</button>
+                                <button type="button" id="pin-mode-tujuan" class="pin-btn" onclick="setPinTarget('tujuan')">📍 Tujuan</button>
+                            </div>
+                        </div>
+                        <div id="modal-map" class="map-mini"></div>
+
+                        <div class="route-select-grid">
+                            <div>
+                                <label>Titik Jemput</label>
+                                <select id="lokasi-awal" onchange="onSelectLocationChange('awal')">
+                                    <option value="Kampus UNSIKA 1">Kampus UNSIKA 1</option>
+                                    <option value="Fasilkom UNSIKA">Fasilkom UNSIKA</option>
+                                    <option value="Perumnas Telukjambe">Perumnas Telukjambe</option>
+                                    <option value="Galuh Mas Karawang">Galuh Mas Karawang</option>
+                                    <option value="Titik Peta Pilihan">Titik Peta Pilihan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>Lokasi Tujuan</label>
+                                <select id="lokasi-tujuan" onchange="onSelectLocationChange('tujuan')">
+                                    <option value="Kampus UNSIKA 2">Kampus UNSIKA 2</option>
+                                    <option value="Perumnas Telukjambe">Perumnas Telukjambe</option>
+                                    <option value="Stasiun Karawang">Stasiun Karawang</option>
+                                    <option value="Galuh Mas Karawang">Galuh Mas Karawang</option>
+                                    <option value="Titik Peta Pilihan">Titik Peta Pilihan</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <label for="order-harga">Budget</label>
+                    <input type="number" id="order-harga" class="post-input-cream" placeholder="Sebutkan budget (rp)" min="3000" step="1000" required>
+
+                    <button type="submit" class="btn-primary full-btn btn-lg-action" style="margin-top: 8px;">Posting gig</button>
+                </form>
+            </div>
+        </main>
+
+        <!-- BOTTOM NAVIGATION -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" id="nav-home" onclick="switchTab('home')">
+                <span class="nav-circle">🏠</span>
+                <small>Home</small>
+            </button>
+            <button class="nav-item" id="nav-orders" onclick="switchTab('orders')">
+                <span class="nav-circle">🧾</span>
+                <small>Orders</small>
+            </button>
+            <button class="nav-fab" onclick="openPostingHub()">+</button>
+            <button class="nav-item" id="nav-forum" onclick="switchTab('forum')">
+                <span class="nav-circle">📢</span>
+                <small>Forum</small>
+            </button>
+            <button class="nav-item" id="nav-chats" onclick="switchTab('chats')">
+                <span class="nav-circle">💬</span>
+                <small>Chats</small>
+            </button>
+        </nav>
+    </section>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
